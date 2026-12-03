@@ -1,6 +1,6 @@
 # Excel2ZugFeRD
 
-Dieses Programm liest die Daten aus einer Excel oder LibreOffice Calc Datei aus und hängt sie als ZUGFeRD - kompatible XML-Daten an die neu erstellte Rechnungs-PDF an.
+Dieses Programm liest die Daten aus einer Excel oder LibreOffice Calc Datei aus und hängt sie als ZUGFeRD/Faktur-X - kompatible XML-Daten an die neu erstellte Rechnungs-PDF an.
 
 Alternativ kann das Programm den ZugFeRD - Anteil an eine von Ihnen erstellte PDF anhängen. Dann wird die PDF als IhrPdfName_ZuGFeRD.pdf ins Verzeichnis Ihrer PDF gestellt.
 
