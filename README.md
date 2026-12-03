@@ -4,9 +4,11 @@ Dieses Programm liest die Daten aus einer Excel oder LibreOffice Calc Datei aus 
 
 Alternativ kann das Programm den ZugFeRD - Anteil an eine von Ihnen erstellte PDF anhängen. Dann wird die PDF als IhrPdfName_ZuGFeRD.pdf ins Verzeichnis Ihrer PDF gestellt.
 
-> **Kostenlos und Open Source.** Excel2ZUGFeRD hilft Ihnen, die E-Rechnungspflicht ohne Abo-Software zu erfüllen. Wenn es Ihnen Zeit spart, freue ich mich über einen kleinen Beitrag. Er hilft mir, neue Versionen und Formatänderungen zeitnah umzusetzen.
+> **Kostenlos und Open Source.** Excel2ZUGFeRD hilft Ihnen, die E-Rechnungspflicht ohne Abo-Software zu erfüllen. Wenn es Ihnen Zeit spart, freue ich mich über einen kleinen Beitrag zur Anerkennung meiner Arbeit. 
 >
 > [![Projekt unterstützen via PayPal](https://img.shields.io/badge/Spenden-PayPal-blue?logo=paypal)](https://paypal.me/Lka030)
+>
+> Für eine weitere Verbreitung ist die Anzahl der vergebenen Sterne hier im Projekt hilfreich.
 
 ## Installation
 
