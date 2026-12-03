@@ -8,7 +8,7 @@ Alternativ kann das Programm den ZugFeRD - Anteil an eine von Ihnen erstellte PD
 >
 > [![Projekt unterstützen via PayPal](https://img.shields.io/badge/Spenden-PayPal-blue?logo=paypal)](https://paypal.me/Lka030)
 >
-> Für eine weitere Verbreitung ist die Anzahl der vergebenen Sterne hier im Projekt hilfreich.
+> Für eine weitere Verbreitung ist eine wachsende Anzahl der vergebenen Sterne hier im Projekt hilfreich.
 
 ## Installation
 
