@@ -21,35 +21,18 @@ class TestIniFile(unittest.TestCase):
         self.file = os.path.join(self.dir, self.fn)
         self.file_import = os.path.join(self.dir, self.fn_import)
         self.profile_path = os.path.join(self.dir, self.profile_file)
-        try:
-            os.remove(self.file)
-        except FileNotFoundError:
-            pass
-        try:
-            os.remove(self.file_import)
-        except FileNotFoundError:
-            pass
-        try:
-            os.remove(self.profile_path)
-        except FileNotFoundError:
-            pass
+        self._remove_files()
         self.ini_file_class = handle_ini_file.IniFile(path_to_inifile=self.file)
         return super().setUp()
 
     def tearDown(self) -> None:
-        try:
-            os.remove(self.file)
-        except FileNotFoundError:
-            pass
-        try:
-            os.remove(self.file_import)
-        except FileNotFoundError:
-            pass
-        try:
-            os.remove(self.profile_path)
-        except FileNotFoundError:
-            pass
+        self._remove_files()
         return super().tearDown()
+
+    def _remove_files(self) -> None:
+        """delete the files created by the tests, if they exist"""
+        for path in (self.file, self.file_import, self.profile_path):
+            Path(path).unlink(missing_ok=True)
 
     def test_exists_false(self):
         """

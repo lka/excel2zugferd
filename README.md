@@ -27,6 +27,16 @@ Läuft alles? Dann freue ich mich über [eine kleine Unterstützung](https://pay
 - Die Vorgehensweise ist Identisch zur Installation.
 - Alternativ: In einem Administrator - CMD Fenster `winget update excel2zugferd` ausführen.
 
+### Umstieg auf Version 2.0.0
+
+Bitte prüfen Sie vor dem Update Ihre Excel-Vorlagen:
+
+- Einzelpositionen ohne Datum übernehmen **nicht mehr** das Datum der Vorzeile, die erste Position auch nicht mehr das Rechnungsdatum. Wenn eine Position ein Datum haben soll, tragen Sie es in jeder Zeile ein.
+- Ohne vorgegebenen Leistungszeitraum wird er nur noch aus den eingetragenen Daten der Positionen berechnet.
+- Eine vorhandene Zeile mit "Leistungszeitraum:" in Spalte A wird jetzt ausgewertet und geprüft.
+
+Einzelheiten stehen unter [Leistungszeitraum](#leistungszeitraum).
+
  ### Für die Automatisierer:
 Das Programm kann auch ohne Oberfläche verwendet werden (nach der Einstellung der Stammdaten):
 
@@ -118,13 +128,41 @@ In der Excel-Datei TestRechnung.xlsx ist im Tabellenblatt "Rechnung div. Steuern
 Die zweistufige Ausführung über Steuer 1..n und danach eine Umsatzsteueraufschlüsselung in der die Steuersätze stehen, ist dem Umstand geschuldet, dass es verschiedene Ausnahmebegründungen für einen Steuersatz von 0.00% geben kann. Da die Umsatzsteuersumme bei Steuersatz 0.00% immer 0.00 € ergibt, habe ich da die jeweilige Ausnahmebegründung hinterlegt. Ich prüfe dabei nicht ab, ob der Eintrag sinnvoll ist. Das macht dann das Finanzamt 😊.
 
 Leider ist in der Spezifikation vorgesehen, dass nur eine ApplicableTradeTax mit CategoryType E im Header eingetragen werden darf. Bei der Prüfung der XML Daten geht ein aktuelles Prüfprogramm so vor, dass die Nettosummen aller Einzelpositionen mit ApplicableTradeTax, Category E und identischem ExceptionReason mit dem BasisAmount der ApplicableTradeTax, Category E und identischem ExceptionReason im Header verglichen wird. Bei Abweichung > 0.1% gibt es eine Warnung. Um das zu verhindern und trotzdem eine Unterscheidbarkeit der ExceptionReasons herbeizuführen, habe ich die ExceptionReasons so aufgebaut, dass:
-```Pos. x-y, n: ExceptionReason1 (Netto Summe1 EUR); Pos. z: ExceptionReason2 (Netto Summe2 EUR)```
+```Pos. x-y, n: ExceptionReason1 (Netto Summe1 €); Pos. z: ExceptionReason2 (Netto Summe2 €)```
 als kombinierte ExceptionReason verwendet wird. Die Nettosummen werden addiert und in den BasisAmount im Header geschrieben (Die Addition ergibt "hoffentlich" keine Rundungsfehler.).
 Die Struktur ```Steuer, Steuersatz (in %), Nettosumme, Steuersumme oder ExceptionReason wenn Steuer = 0.00%``` für die Umsatzsteueraufschlüsselung ist vorgegeben. Wenn eine Nettosumme 0,00 € enthält, wird diese Zeile nicht berücksichtigt.
 
 #### Positionsweise "Gutschriften"
 
 Innerhalb einer Handelsrechnung können positionsweise "Gutschriften" erstellt werden, indem die Summe und die darauf erhobene Steuer berücksichtigt wird. Die XML Struktur erlaubt allerdings nur positive Einzelpreise. Das bedeutet, wenn in der Rechnung für eine Position die Menge negativ eingetragen wird, funktioniert das und wird auch als korrekt validiert.
+
+#### Leistungszeitraum
+
+Ohne weitere Angabe reicht der Leistungszeitraum vom frühesten bis zum spätesten Datum der Positionen. Er kann im Excel-Sheet auch optional vorgegeben werden und gilt dann für PDF und XML:
+```
+Spalte A = Leistungszeitraum:
+Spalte B = Beginn (TT.MM.JJJJ)
+Spalte C = Ende (TT.MM.JJJJ)
+```
+Die Position kann auch über die Excel-Steuerung in den Feldern "Leistungszeitraum (optional)" vorgegeben werden (siehe Bild der Excel Steuerung unter [Stammdateneingabe](#stammdateneingabe)). Spalte und Zeile bezeichnen dann die Zelle mit dem Beginn, das Ende steht rechts daneben; der Text "Leistungszeitraum:" ist nicht nötig. In der Vorlage "Rechnung2" wäre das Spalte B, Zeile 9.
+
+Fehlt die Zeile oder sind Beginn und Ende leer, bleibt es bei den Daten der Positionen.
+
+In diesen Fällen wird ein Fehler gemeldet und keine Rechnung erzeugt:
+- nur eines der beiden Daten ist angegeben,
+- ein Wert ist kein Datum,
+- das Ende liegt vor dem Beginn,
+- das Datum einer Position liegt außerhalb des angegebenen Zeitraums.
+
+Positionen ohne Datum:
+- Positionen müssen kein Datum haben und werden dann nicht geprüft.
+- Sie bleiben in PDF und XML ohne Datum, es wird weder das Datum der Vorzeile noch das Rechnungsdatum übernommen.
+- Hat keine Position ein Datum, entfällt im PDF die Spalte Datum.
+- Ist außerdem kein Leistungszeitraum vorgegeben, gilt das Rechnungsdatum als Leistungsdatum.
+
+Fallen Beginn und Ende auf denselben Tag, steht im PDF "Leistungsdatum" mit diesem Datum.
+
+Siehe Vorlage "Rechnung2" in "TestRechnung.xlsx".
 
 #### Gutschriftanzeige / Stornorechnung oder Korrekturrechnung
 

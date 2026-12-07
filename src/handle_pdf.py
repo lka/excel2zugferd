@@ -129,10 +129,15 @@ class PDF(FPDF):
 
     def print_leistungszeitraum(self, von: str, bis: str) -> None:
         """
-        prints Rechnungszeitraum
+        prints Rechnungszeitraum, for a single day as Leistungsdatum
         """
-        self._set_section("Leistungszeitraum", 25, 105, "", 10)
-        self.cell(105, 1, f"Leistungszeitraum: {von} - {bis}")
+        name, text = (
+            ("Leistungsdatum", von)
+            if von == bis
+            else ("Leistungszeitraum", f"{von} - {bis}")
+        )
+        self._set_section(name, 25, 105, "", 10)
+        self.cell(105, 1, f"{name}: {text}")
 
     def print_kontakt(self, daten: str) -> None:
         """
@@ -213,26 +218,34 @@ class PDF(FPDF):
         # return (sum(self.table_widths) if self.table_widths
         #         else 165)
 
+    def _positions_layout(self, arr: list, lengths: list) -> tuple:
+        """
+        return rows, column widths and alignments of the positions table.
+        A completely empty column Datum (2nd) is left out, its width goes to
+        the description.
+        """
+        widths = self._getColWidths(lengths)
+        align = ("CENTER", "LEFT", "LEFT", "CENTER", "CENTER", "RIGHT", "RIGHT")
+        if len(lengths) != 7:
+            align += ("RIGHT",)
+        if any(row[1] for row in arr[1:]):
+            return arr, widths, align
+        rows = [[*row[:1], *row[2:]] for row in arr]
+        widths = (widths[0], widths[1] + widths[2], *widths[3:])
+        return rows, widths, align[:1] + align[2:]
+
     def print_positions(self, arr: list, lengths: list = None) -> None:
         """
         prints Table with Positions
         """
+        rows, widths, align = self._positions_layout(arr, lengths)
         self._printTableHeader()
-        last = None
         with self.table(
             borders_layout="NO_HORIZONTAL_LINES",
             cell_fill_color=self._getCellFillColor(),
             cell_fill_mode=TableCellFillMode.ROWS,
-            col_widths=self._getColWidths(lengths),
-            text_align=(
-                "CENTER",
-                "LEFT",
-                "LEFT",
-                "CENTER",
-                "CENTER",
-                "RIGHT",
-                "RIGHT",
-            ) if len(lengths) == 7 else ("CENTER", "LEFT", "LEFT", "CENTER", "CENTER", "RIGHT", "RIGHT", "RIGHT"),
+            col_widths=widths,
+            text_align=align,
             align="RIGHT",
             headings_style=self._getHeadingsStyle(),
             line_height=5.5,
@@ -240,10 +253,7 @@ class PDF(FPDF):
             padding=(2, 0, 2, 0),
             v_align="TOP",
         ) as table:
-            for data_row in arr:
-                if data_row[1] == "":  # Datum
-                    data_row[1] = last
-                last = data_row[1]
+            for data_row in rows:
                 table.row(data_row)
 
     def print_tax_values(self, tax_values: dict) -> None:
@@ -591,27 +601,24 @@ class Pdf(PDF):
         return locale.format_string("%d", value, grouping=False)
 
     def get_von_bis_dates(self) -> list:
-        """get min and max dates from positions
+        """get Leistungszeitraum of the sheet, without it min and max dates
+        from positions, without any date the invoice date
 
         Returns:
             list: min and max as list
         """
+        if self.invoice.leistungszeitraum:
+            return self.invoice.leistungszeitraum
         df = self.invoice.positions
         retval = df.copy()
         headers = list(df.columns)
         retval[headers[1]] = pd.to_datetime(
             retval[headers[1]], errors="ignore"  # Datum
         )
-        von = min(retval[headers[1]])
-        bis = max(retval[headers[1]])
-        return [von, bis]
-
-    def _set_first_datum(self, df: pd.DataFrame, headers: list) -> None:
-        """I expect Datum at second position in df"""
-        if df.loc[df[headers[1]].index[0], headers[1]] == "":
-            df.loc[df[headers[1]].index[0], headers[1]] = list(
-                self.invoice.invoicedate.values()
-            )[0].strftime(GERMAN_DATE)
+        dates = retval[headers[1]].replace("", None).dropna()
+        if dates.empty:
+            return list(self.invoice.invoicedate.values()) * 2
+        return [min(dates), max(dates)]
 
     def _change_values_to_german(self, df: pd.DataFrame) -> pd.DataFrame:
         """
@@ -627,7 +634,6 @@ class Pdf(PDF):
         ).dt.strftime(GERMAN_DATE)
         # substitute NaN by ""
         retval[headers[1]] = retval[headers[1]].fillna("")
-        self._set_first_datum(retval, headers)
         # print("_change_values_to_german:\n", retval)
         retval[headers[3]] = retval[headers[3]].apply("{:n}".format)  # Anzahl
         retval[headers[5]] = retval[headers[5]].apply(  # Preis

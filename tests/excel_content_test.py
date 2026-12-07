@@ -5,6 +5,7 @@ Modul excel_content_test
 from unittest import TestCase
 from datetime import datetime, time
 import os
+from itertools import product
 from types import SimpleNamespace
 import numpy as np
 import pandas as pd
@@ -57,7 +58,7 @@ POSITIONS_EXPECTED = np.array(
         ],
         [
             "4",
-            "03.01.2024",
+            "",
             "Bewerbungsgespräch mit Frau A und B",
             "2",
             "h",
@@ -97,7 +98,7 @@ Besprechung mit Frau S vom 01.12.2023",
         ],
         [
             "8",
-            "11.01.2024",
+            "",
             "Email von Hrn F. bezüglich Anpassung Rechnungsnummern: \
 An Herrn K verwiesen",
             "1",
@@ -117,7 +118,7 @@ von Hrn. F",
         ],
         [
             "10",
-            "18.01.2024",
+            "",
             "Email von Hrn. F bzgl. KVS Downtime und Funktion im Saal. \
 (Kein KVS, keine Funktion im Saal)",
             "1",
@@ -161,8 +162,15 @@ class TestExcelContent(TestCase):
         """
         Teste, ob der Inhalt einer Excel-Datei gelesen werden kann
         """
-        expected = ["Tabelle1", "Rechnung2", "Rechnung für Kleinunternehmen", "Rechnung div. Steuern",
-            "Gutschriftanzeige", "Gutschriftanzeige negativ", "Korrekturrechnung"]
+        expected = [
+            "Tabelle1",
+            "Rechnung2",
+            "Rechnung für Kleinunternehmen",
+            "Rechnung div. Steuern",
+            "Gutschriftanzeige",
+            "Gutschriftanzeige negativ",
+            "Korrekturrechnung",
+        ]
         retval = self.xlsx.read_sheet_list()
         # print (retval)
         self.assertEqual(retval, expected, "Excel File should contain expected sheets")
@@ -793,6 +801,17 @@ class TestExcelContentOds(TestCase):
         """both files have the same sheets"""
         self.assertEqual(self.ods.read_sheet_list(), self.xlsx.read_sheet_list())
 
+    def _assert_cell_equal(self, exp, act, cell: str) -> None:
+        """texts are compared without padding, numbers by value"""
+        if pd.isna(exp):
+            self.assertTrue(pd.isna(act), cell)
+        elif isinstance(exp, str):
+            self.assertEqual(act, exp.strip(), cell)
+        elif isinstance(exp, (int, float)):
+            self.assertAlmostEqual(float(act), float(exp), msg=cell)
+        else:
+            self.assertEqual(act, exp, cell)
+
     def test_sheet_content_equal(self):
         """texts of all cells are equal, numbers are compared by value"""
         for sheet in self.xlsx.read_sheet_list():
@@ -800,15 +819,7 @@ class TestExcelContentOds(TestCase):
                 expected = self.xlsx.read_sheet(sheet)
                 actual = self.ods.read_sheet(sheet)
                 self.assertEqual(actual.shape, expected.shape)
-                for col in expected.columns:
-                    for row in expected.index:
-                        exp, act = expected.at[row, col], actual.at[row, col]
-                        if pd.isna(exp):
-                            self.assertTrue(pd.isna(act), f"{col}{row}")
-                        elif isinstance(exp, str):
-                            self.assertEqual(act, exp.strip(), f"{col}{row}")
-                        else:
-                            if isinstance(exp, (int, float)):
-                                self.assertAlmostEqual(float(act), float(exp), msg=f"{col}{row}")
-                            else:
-                                self.assertEqual(act, exp, f"{col}{row}")
+                for col, row in product(expected.columns, expected.index):
+                    self._assert_cell_equal(
+                        expected.at[row, col], actual.at[row, col], f"{col}{row}"
+                    )

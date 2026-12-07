@@ -42,6 +42,9 @@ NEGATIVE_PRICE_ERR = (
     "Position {pos}: Der Einzelpreis darf nicht negativ sein. "
     "Negative Beträge bitte über eine negative Menge eintragen."
 )
+ZEITRAUM_ERR = (
+    "Das Datum von Pos. {pos} liegt außerhalb des Leistungszeitraums {von} - {bis}."
+)
 STORNO_POS_ERROR = (
     "Bei den Positionen für Storno muss sowohl"
     " Storno Spalte, als auch Storno Zeile"
@@ -54,6 +57,13 @@ RECHNUNGSDATUM_POS_ERROR = (
     "Rechnungsdatum Zeile ausgefüllt sein.\n"
     "Ansonsten müssen beide leer sein, dann wird nach"
     " 'Rechnungsdatum:' gesucht."
+)
+LEISTUNGSZEITRAUM_POS_ERROR = (
+    "Bei den Positionen für Leistungszeitraum muss sowohl"
+    " Leistungszeitraum Spalte, als auch Leistungszeitraum Zeile"
+    " ausgefüllt sein.\n"
+    "Ansonsten müssen beide leer sein, dann wird nach "
+    "'Leistungszeitraum:' gesucht."
 )
 DATUM_NOT_FOUND_ERR = (
     "Das Rechnungsdatum muss im Excel Tabellenblatt"
@@ -88,6 +98,7 @@ UST_KEY_DEFAULT_SPALTE = "E"
 ANSCHRIFT_DEFAULT_SPALTE = "A"
 RGNR_DEFAULT_SPALTE = "A"
 RGDATUM_DEFAULT_SPALTE = "A"
+LEISTUNGSZEITRAUM_DEFAULT_SPALTE = "A"
 STORNO_DEFAULT_SPALTE = "A"
 STORNO_DEFAULT_VALUES = (381, 384)
 # ZUGFeRD type_code: Name im Dokumentkopf

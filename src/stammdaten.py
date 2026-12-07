@@ -237,6 +237,22 @@ STAMMDATEN = [
         "Dest": "Excel",
     },
     {
+        "Text": "LeistungszeitraumSpalte",
+        "Label": "Leistungszeitraum\nSpalte (A...Z)(optional)",
+        "Lines": 1,
+        "Type": "String",
+        "Variable": "LeistungszeitraumSpalte",
+        "Dest": "Excel",
+    },
+    {
+        "Text": "LeistungszeitraumZeile",
+        "Label": "Leistungszeitraum\nZeile (1...)(optional)",
+        "Lines": 1,
+        "Type": "String",
+        "Variable": "LeistungszeitraumZeile",
+        "Dest": "Excel",
+    },
+    {
         "Text": "UmsatzsteueraufschluesselungSpalte",
         "Label": "Umsatzsteueraufschluesselung\nSpalte (A...Z)",
         "Lines": 1,
