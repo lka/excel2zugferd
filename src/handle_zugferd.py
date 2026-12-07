@@ -462,8 +462,12 @@ class ZugFeRD:
         if positions is not None:
             self.add_items(positions, steuersatz, default_reason)
 
-    def _get_brutto(self, sums: list = None) -> str:
+    def _get_brutto(self, sums: list = None) -> float:
         return self._get_float_value(sums[-1])
+
+    def _format_euro(self, amount: float) -> str:
+        """Betrag im deutschen Format, z.B. '1.149,86 €', unabhängig von der Locale"""
+        return f"{amount:,.2f} €".translate(str.maketrans(",.", ".,"))
 
     def _set_first_datum(self, df: pd.DataFrame, headers: list) -> None:
         """I expect 'Datum' at second position in df"""
@@ -495,7 +499,7 @@ class ZugFeRD:
         """Pos. des Steuertyps, Steuerbefreiungsgrund und Nettosumme als Text"""
         pos = self._format_positions(self.tax_free_positions.get(steuertyp, []))
         prefix = f"Pos. {pos}: " if pos else ""
-        return f"{prefix}{value[2]} (Netto {value[1]:.2f} EUR)"
+        return f"{prefix}{value[2]} (Netto {self._format_euro(value[1])})"
 
     def _tax_free_types(self) -> dict:
         """Steuertypen mit Steuersatz 0 und Nettosumme > 0"""
@@ -565,6 +569,20 @@ class ZugFeRD:
         ref.issuer_assigned_id = storno[2]
         ref.issue_date_time = datetime.strptime(storno[3], GERMAN_DATE).date()
 
+    def _add_payment_terms(self, invoice: InvoiceCollection) -> None:
+        """
+        add request to pay with due date (BT-9),
+        only if the amount is positive (as in the PDF)
+        """
+        brutto = self._get_brutto(invoice.sums)
+        if brutto <= 0:
+            self.add_zahlungsziel("Keine Zahlung erforderlich.")
+            return
+        self.add_zahlungsziel(
+            f"Bitte überweisen Sie den Betrag von {self._format_euro(brutto)} bis zum",
+            invoice.supplier.get_ueberweisungsdatum(self.rg_date),
+        )
+
     def _add_payment_data(self, invoice: InvoiceCollection) -> None:
         """
         add payment means, payment terms and payment reference,
@@ -575,11 +593,7 @@ class ZugFeRD:
             self.add_zahlungsziel("Gutschrift - keine Zahlung erforderlich.")
             return
         self.add_zahlungsempfaenger(invoice.supplier_account.multiliner())
-        self.add_zahlungsziel(
-            f"Bitte überweisen Sie den Betrag von "
-            f"{self._get_brutto(invoice.sums)} bis zum",
-            invoice.supplier.get_ueberweisungsdatum(self.rg_date),
-        )
+        self._add_payment_terms(invoice)
         self.add_verwendungszweck(invoice.invoicenr, self.rg_date.strftime(GERMAN_DATE))
 
     def fill_xml(self, invoice: InvoiceCollection = None) -> None:

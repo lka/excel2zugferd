@@ -1,6 +1,7 @@
 """Modul zugferd_test."""
 
 # from locale import currency
+import locale
 from types import SimpleNamespace
 import unittest
 from datetime import date, datetime
@@ -270,6 +271,63 @@ class TestZugFerd(unittest.TestCase):
             "should be equal",
         )
 
+    def test_add_payment_data_terms_text(self):
+        """Zahlungsbedingung (BT-20): deutsches Zahlenformat und Währung,
+        das Datum steht nur in BT-9"""
+        faellig = datetime(2024, 2, 18)
+        cases = [
+            (1.19, "1,19 €"),
+            (10.0, "10,00 €"),
+            (decimal.Decimal("1149.86"), "1.149,86 €"),
+            (1234567.5, "1.234.567,50 €"),
+        ]
+        for brutto, expected in cases:
+            self.zugferd = handle_zugferd.ZugFeRD()
+            self.zugferd.rg_date = datetime(2024, 2, 4)
+            invoice = self._payment_invoice(None)
+            invoice.sums[-1] = ("b", brutto)
+            invoice.supplier.get_ueberweisungsdatum = lambda d: faellig
+            self.zugferd._add_payment_data(invoice)
+            terms = self.zugferd.doc.trade.settlement.terms.children[0]
+            self.assertEqual(
+                str(terms.description),
+                f"Bitte überweisen Sie den Betrag von {expected} bis zum",
+                str(brutto),
+            )
+            self.assertEqual(terms.due._value, faellig, "due date (BT-9) is kept")
+
+    def test_add_payment_data_not_positive(self):
+        """Betrag nicht positiv: keine Überweisungsaufforderung, kein Fälligkeitsdatum"""
+        stornos = (None, ["Korrektur", 384, "R-001", "01.02.2024"])
+        for storno in stornos:
+            for brutto in (0.0, -119.0):
+                msg = f"storno={storno}, brutto={brutto}"
+                self.zugferd = handle_zugferd.ZugFeRD()
+                self.zugferd.rg_date = datetime(2024, 2, 4)
+                invoice = self._payment_invoice(storno)
+                invoice.sums[-1] = ("b", brutto)
+                self.zugferd._add_payment_data(invoice)
+                settlement = self.zugferd.doc.trade.settlement
+                self.assertEqual(len(settlement.terms.children), 1, msg)
+                terms = settlement.terms.children[0]
+                self.assertEqual(str(terms.description), "Keine Zahlung erforderlich.", msg)
+                self.assertIsNone(terms._data["due"], msg)
+                # Zahlungsart und Verwendungszweck bleiben erhalten
+                self.assertEqual(str(settlement.payment_means.type_code), "58", msg)
+                self.assertEqual(
+                    str(settlement.payment_reference),
+                    "Rechnungs-Nr: G-001 vom 04.02.2024",
+                    msg,
+                )
+
+    def test_format_euro_independent_of_locale(self):
+        """das Format hängt nicht von der Locale des Prozesses ab"""
+        old = locale.setlocale(locale.LC_ALL)
+        self.addCleanup(locale.setlocale, locale.LC_ALL, old)
+        locale.setlocale(locale.LC_ALL, "C")
+        self.assertEqual(self.zugferd._format_euro(1149.86), "1.149,86 €")
+        self.assertEqual(self.zugferd._format_euro(-1149.86), "-1.149,86 €")
+
     def test_add_payment_data_gutschrift(self):
         """Gutschrift (381): keine Zahlungsart, kein Verwendungszweck, nur Zahlungsbedingung ohne Datum"""
         self.zugferd.rg_date = datetime(2024, 2, 4)
@@ -530,8 +588,8 @@ xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">\
                     "140.00",
                     "0.00",
                     "0.00",
-                    "Pos. 2, 3: Durchlaufender Posten (Netto 130.00 EUR); "
-                    "Pos. 4: Steuerfreie Bildungsleistung (Netto 10.00 EUR)",
+                    "Pos. 2, 3: Durchlaufender Posten (Netto 130,00 €); "
+                    "Pos. 4: Steuerfreie Bildungsleistung (Netto 10,00 €)",
                 ),
             ],
             "should be equal",
@@ -557,8 +615,8 @@ xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">\
         self.zugferd.add_items(self._items_with_tax_types(), "19.00")
         self.zugferd._add_tax_free_positions_if_needed()
         reason = (
-            "Pos. 2, 3: Durchlaufender Posten (Netto 130.00 EUR); "
-            "Pos. 4: Steuerfreie Bildungsleistung (Netto 10.00 EUR)"
+            "Pos. 2, 3: Durchlaufender Posten (Netto 130,00 €); "
+            "Pos. 4: Steuerfreie Bildungsleistung (Netto 10,00 €)"
         )
         self.assertEqual(
             self._item_reasons(), [None, reason, reason, reason, None], "Positionen"
