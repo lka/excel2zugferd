@@ -17,6 +17,7 @@ from src.constants import (
     RGDATUM_DEFAULT_SPALTE,
     STORNO_DEFAULT_SPALTE,
     STORNO_DEFAULT_VALUES,
+    LEISTUNGSZEITRAUM_DEFAULT_SPALTE,
 )
 import decimal
 import string
@@ -255,6 +256,70 @@ class ExcelContent:
         theDict = {rg_date: value}
 
         return theDict
+
+    def get_leistungszeitraum(
+        self,
+        spalte: str = LEISTUNGSZEITRAUM_DEFAULT_SPALTE,
+        search: str = "Leistungszeitraum:",
+        zeile: str = None,
+    ) -> list | None:
+        """
+        return [von, bis], None if there is no such row or both cells are
+        empty (the value is optional).
+        With zeile, von is the cell at spalte/zeile, else the cell right of
+        search in column spalte; bis is the cell right of von.
+        Raises ValueError if a date is missing or invalid or if the end is
+        before the start.
+        """
+        if self.daten is None:
+            return None
+        cells = self._get_zeitraum_cells(spalte, search, zeile)
+        values = [value for value in cells if not self._is_empty(value)]
+        return self._to_zeitraum(values, search) if values else None
+
+    def _get_zeitraum_cells(self, spalte: str, search: str, zeile: str) -> list:
+        """cells of von and bis, empty list if search is not found"""
+        if zeile:
+            return self._get_two_cells(int(zeile), spalte, 0)
+        arr = self._search_cell_in_column(spalte, search)
+        return [] if arr.empty else self._get_two_cells(arr.index[0], spalte, 1)
+
+    def _to_zeitraum(self, values: list, search: str) -> list:
+        """
+        return [von, bis] of the filled cells, raise ValueError if a date is
+        missing or invalid or if the end is before the start
+        """
+        if len(values) != 2:
+            raise ValueError(f"{search} Beginn und Ende müssen angegeben sein.")
+        von, bis = (self._to_date(value, search) for value in values)
+        if bis < von:
+            raise ValueError(f"{search} Das Ende liegt vor dem Beginn.")
+        return [von, bis]
+
+    def _get_two_cells(self, zeile: int, spalte: str, offset: int) -> list:
+        """
+        return the 2 cells of row zeile starting offset columns right of
+        spalte, cells outside of the used range of the sheet are left out
+        """
+        start = string.ascii_uppercase.index(spalte) + offset
+        return [
+            self.daten.at[zeile, column]
+            for column in string.ascii_uppercase[start : start + 2]
+            if zeile in self.daten.index and column in self.daten.columns
+        ]
+
+    def _is_empty(self, value) -> bool:
+        """True for an empty cell"""
+        return pd.isna(value) or str(value).strip() == ""
+
+    def _to_date(self, value, name: str) -> datetime:
+        """return date cell or text 'dd.mm.yyyy' as datetime"""
+        if isinstance(value, datetime):
+            return value
+        try:
+            return datetime.strptime(str(value).strip(), GERMAN_DATE)
+        except ValueError:
+            raise ValueError(f"{name} '{value}' ist kein Datum (TT.MM.JJJJ).")
 
     def _storno_code(self, value) -> int | None:
         """return value as int if it is a storno code, else None"""

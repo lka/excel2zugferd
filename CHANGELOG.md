@@ -1,5 +1,22 @@
 ## Versionen
 
+### 2.0.0
+
+**Achtung:** Positionen ohne Datum werden anders behandelt als bisher, siehe "Umstieg auf Version 2.0.0" in der [README](README.md).
+
+- Der Leistungszeitraum kann im Excel-Sheet optional mit "Leistungszeitraum:", Beginn und Ende vorgegeben werden. Siehe Vorlage "Rechnung2" in "TestRechnung.xlsx". Liegt das Datum einer Position außerhalb dieses Zeitraums, wird ein Fehler gemeldet. Positionen ohne Datum sind weiterhin erlaubt.
+- Geändert: Positionen ohne Datum bleiben ohne Datum. Es wird nicht mehr das Datum der Vorzeile bzw. bei der ersten Position das Rechnungsdatum übernommen.
+- Hat keine Position ein Datum, entfällt im PDF die Spalte Datum.
+- Besteht der Leistungszeitraum nur aus einem Tag, steht im PDF "Leistungsdatum" statt "Leistungszeitraum".
+- Die Position des Leistungszeitraums kann in der Excel-Steuerung vorgegeben werden.
+- Die Validierung des erzeugten ZUGFeRD Dokuments auf https://www.portinvoice.com ist erfolgreich (Ohne Fehler und Warnungen).
+
+### 1.1.1
+
+- Beträge in den Texten des XML stehen im deutschen Format mit Währung, z.B. "1.149,86 €".
+- Ist der Bruttobetrag null oder negativ, enthält das XML keine Zahlungsaufforderung mehr.
+- Die Validierung des erzeugten ZUGFeRD Dokuments auf https://www.portinvoice.com ist erfolgreich (Ohne Fehler und Warnungen).
+
 ### 1.1.0
 
 - Neben Excel-Dateien (.xlsx) können jetzt auch LibreOffice Calc Dateien (.ods) verwendet werden, in der Oberfläche und im Aufruf ohne Oberfläche. Siehe Vorlage "TestRechnung.ods".

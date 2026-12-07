@@ -33,6 +33,7 @@ class TestInvoiceCollection(TestCase):
         collection.management.storno_zeile = zeile
         daten = MagicMock(spec=ExcelContent)
         daten.get_storno_values.return_value = storno_return
+        daten.get_leistungszeitraum.return_value = None
         daten.get_invoice_positions.return_value = (
             positions if positions is not None else self._positions()
         )

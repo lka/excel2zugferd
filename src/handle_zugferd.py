@@ -5,7 +5,6 @@ Module handle_zugferd
 # import re
 import numpy as np
 import pandas as pd
-import math
 
 from datetime import datetime
 from decimal import Decimal
@@ -45,8 +44,6 @@ class ZugFeRD:
         self.doc.header.name = "RECHNUNG"
         # self.doc.header.languages.add("de")
         self.debug = False
-        self.first_date = None
-        self.last_date = None
         self.rg_date: datetime = None
         self.tax_free_positions: dict[int, list[str]] = {}
         self.fill_xml(invoice)
@@ -205,23 +202,13 @@ class ZugFeRD:
         if excemption_reason:
             li.settlement.trade_tax.exemption_reason = excemption_reason
 
-    def _set_date(self, item: str) -> datetime:
-        if item == "nan" or item == "":
-            return (
-                self.last_date if self.last_date is not None else self.rg_date
-            )  # datetime.today()
-        else:
-            return datetime.strptime(item, "%Y-%m-%d %H:%M:%S")
-
     def _setOccurrenceInLi(self, li: LineItem, item: str) -> None:
-        if item is not None:
-            the_date = self._set_date(item)
-            # BG-26
-            li.settlement.period.start = the_date  # BT-134
-            # li.settlement.period.end = the_date  # BT-135
-            if self.first_date is None:
-                self.first_date = the_date
-            self.last_date = the_date
+        """BG-26, nur für Positionen mit eigenem Datum"""
+        if item in (None, "", "nan", "NaT", "None"):
+            return
+        the_date = datetime.strptime(item, "%Y-%m-%d %H:%M:%S")
+        li.settlement.period.start = the_date  # BT-134
+        # li.settlement.period.end = the_date  # BT-135
 
     def _get_einheit(self, inp: str, li: LineItem = None) -> str:
         """search converted Einheit in Einheiten, default 'Stück'"""
@@ -322,14 +309,21 @@ class ZugFeRD:
         _, v = tuple
         return float(v)
 
-    def add_rechnungsperiode(self, posDatum: pd.DataFrame = None) -> None:
-        posDatum = posDatum.copy()
-        posDatum = posDatum.dropna()
-        # pd.to_datetime(posDatum, errors="ignore")
-        # print(posDatum)
-        startDatum = posDatum.min(axis=0, skipna=True)
-        endDatum = posDatum.max(axis=0, skipna=True)
-        # print(f"{startDatum} - {endDatum}")
+    def _get_von_bis(self, posDatum: pd.DataFrame) -> list:
+        """first and last date of the positions, without any the invoice date"""
+        posDatum = posDatum.replace("", None).dropna()
+        if posDatum.empty:
+            return [self.rg_date, self.rg_date]
+        return [
+            posDatum.min(axis=0, skipna=True),
+            posDatum.max(axis=0, skipna=True),
+        ]
+
+    def add_rechnungsperiode(
+        self, posDatum: pd.DataFrame = None, zeitraum: list = None
+    ) -> None:
+        """add zeitraum [von, bis], without it the period of the positions"""
+        startDatum, endDatum = zeitraum or self._get_von_bis(posDatum)
         self.doc.trade.delivery.event.occurrence = startDatum
         # BG-14 - Rechnungszeitraum
         self.doc.trade.settlement.period.start = startDatum  # BT-73
@@ -469,14 +463,6 @@ class ZugFeRD:
         """Betrag im deutschen Format, z.B. '1.149,86 €', unabhängig von der Locale"""
         return f"{amount:,.2f} €".translate(str.maketrans(",.", ".,"))
 
-    def _set_first_datum(self, df: pd.DataFrame, headers: list) -> None:
-        """I expect 'Datum' at second position in df"""
-        tmp = df.loc[df[headers[1]].index[0], headers[1]]
-        if isinstance(tmp, datetime):
-            return
-        if math.isnan(tmp):
-            df.loc[df[headers[1]].index[0], headers[1]] = self.rg_date
-
     def _is_next_position(self, prev: str, pos: str) -> bool:
         """True, wenn pos die Zahl direkt nach prev ist"""
         return prev.isdigit() and pos.isdigit() and int(pos) == int(prev) + 1
@@ -615,7 +601,6 @@ class ZugFeRD:
         self.add_rechnungsempfaenger(None, invoice.customer)
         positions = invoice.positions.copy()
         headers = list(positions.columns)
-        self._set_first_datum(positions, headers)
         self._fill_invoice_positions_in_xml(
             np.r_[[positions.columns], positions.astype(str).values],
             self._get_the_tax(steuersatz, kleinunternehmen),
@@ -633,6 +618,6 @@ class ZugFeRD:
 
         self.add_gesamtsummen(invoice.sums)
         # Datum
-        self.add_rechnungsperiode(positions[headers[1]])
+        self.add_rechnungsperiode(positions[headers[1]], invoice.leistungszeitraum)
         self._add_payment_data(invoice)
         self._add_preceding_invoice(invoice.storno)

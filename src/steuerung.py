@@ -7,6 +7,7 @@ from src.constants import (
     RECHNUNG_POS_ERROR,
     STORNO_POS_ERROR,
     RECHNUNGSDATUM_POS_ERROR,
+    LEISTUNGSZEITRAUM_POS_ERROR,
     NETTOSUMME_POS_ERROR,
     MWSTSUMME_POS_ERROR,
     BRUTTOSUMME_POS_ERROR,
@@ -35,6 +36,8 @@ class Steuerung(object):
         self._anschrift_zeile = None
         self._storno_spalte = None
         self._storno_zeile = None
+        self._leistungszeitraum_spalte = None
+        self._leistungszeitraum_zeile = None
         self._rechnung_spalte = None
         self._rechnung_zeile = None
         self._umsatzsteueraufschluesselung_zeile = None
@@ -67,6 +70,8 @@ class Steuerung(object):
  anschrift_zeile: '{self.anschrift_zeile}'\
  storno_spalte: '{self.storno_spalte}',\
  storno_zeile: '{self.storno_zeile}',\
+ leistungszeitraum_spalte: '{self.leistungszeitraum_spalte}',\
+ leistungszeitraum_zeile: '{self.leistungszeitraum_zeile}',\
  rechnung_spalte: '{self.rechnung_spalte}',\
  rechnung_zeile: '{self.rechnung_zeile}'\
  umsatzsteueraufschluesselung_zeile: '{self.umsatzsteueraufschluesselung_zeile}',\
@@ -181,6 +186,22 @@ class Steuerung(object):
     @storno_zeile.setter
     def storno_zeile(self, value):
         self._storno_zeile = value
+
+    @property
+    def leistungszeitraum_spalte(self):
+        return self._leistungszeitraum_spalte
+
+    @leistungszeitraum_spalte.setter
+    def leistungszeitraum_spalte(self, value):
+        self._leistungszeitraum_spalte = value
+
+    @property
+    def leistungszeitraum_zeile(self):
+        return self._leistungszeitraum_zeile
+
+    @leistungszeitraum_zeile.setter
+    def leistungszeitraum_zeile(self, value):
+        self._leistungszeitraum_zeile = value
 
     @property
     def rechnung_spalte(self):
@@ -401,6 +422,22 @@ class Steuerung(object):
         self.datum_spalte = self._check_is_upper(theKeys, daten, "RGDatumSpalte")
         self._check_rechnungsdatum_position()
 
+    def _check_leistungszeitraum_position(self) -> None:
+        """raise ValueError on Failure"""
+        if (self.leistungszeitraum_zeile is None) != (
+            self.leistungszeitraum_spalte is None
+        ):
+            raise ValueError(LEISTUNGSZEITRAUM_POS_ERROR)
+
+    def _fill_and_check_leistungszeitraum(self, theKeys: list, daten: dict) -> None:
+        self.leistungszeitraum_zeile = self._check_is_integer(
+            theKeys, daten, "LeistungszeitraumZeile"
+        )
+        self.leistungszeitraum_spalte = self._check_is_upper(
+            theKeys, daten, "LeistungszeitraumSpalte"
+        )
+        self._check_leistungszeitraum_position()
+
     def _check_rechnung_position(self) -> None:
         """raise ValueError on Failure"""
         if (self.rechnung_zeile is not None and self.rechnung_spalte is None) or (
@@ -519,6 +556,7 @@ class Steuerung(object):
         self._fill_and_check_storno(theKeys, daten)
         self._fill_and_check_rechnungsnummer(theKeys, daten)
         self._fill_and_check_rechnungsdatum(theKeys, daten)
+        self._fill_and_check_leistungszeitraum(theKeys, daten)
         self._fill_and_check_umsatzsteueraufschluesselung(theKeys, daten)
         self._fill_and_check_nettosumme(theKeys, daten)
         self._fill_and_check_mwstsumme(theKeys, daten)
