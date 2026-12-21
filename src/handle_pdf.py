@@ -600,6 +600,14 @@ class Pdf(PDF):
         value = 1 if pd.isna(value) else int(value)
         return locale.format_string("%d", value, grouping=False)
 
+    @staticmethod
+    def _to_datetime(series: pd.Series) -> pd.Series:
+        """convert series to datetime, return it unchanged if not convertible"""
+        try:
+            return pd.to_datetime(series)
+        except (ValueError, TypeError):
+            return series
+
     def get_von_bis_dates(self) -> list:
         """get Leistungszeitraum of the sheet, without it min and max dates
         from positions, without any date the invoice date
@@ -612,9 +620,7 @@ class Pdf(PDF):
         df = self.invoice.positions
         retval = df.copy()
         headers = list(df.columns)
-        retval[headers[1]] = pd.to_datetime(
-            retval[headers[1]], errors="ignore"  # Datum
-        )
+        retval[headers[1]] = self._to_datetime(retval[headers[1]])  # Datum
         dates = retval[headers[1]].replace("", None).dropna()
         if dates.empty:
             return list(self.invoice.invoicedate.values()) * 2
@@ -629,9 +635,9 @@ class Pdf(PDF):
         headers = list(df.columns)
         # retval.style.format({datum: lambda t: t.strftime("%d.%m.%Y")
         #                      if len(t) > 0 else ""})
-        retval[headers[1]] = pd.to_datetime(
-            retval[headers[1]], errors="ignore"  # Datum
-        ).dt.strftime(GERMAN_DATE)
+        retval[headers[1]] = self._to_datetime(retval[headers[1]]).dt.strftime(
+            GERMAN_DATE
+        )  # Datum
         # substitute NaN by ""
         retval[headers[1]] = retval[headers[1]].fillna("")
         # print("_change_values_to_german:\n", retval)
