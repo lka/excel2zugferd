@@ -263,7 +263,7 @@ class TestZugFerd(unittest.TestCase):
         self.zugferd.rg_date = datetime(2024, 2, 4)
         self.zugferd._add_payment_data(self._payment_invoice(None))
         settlement = self.zugferd.doc.trade.settlement
-        self.assertEqual(str(settlement.payment_means.type_code), "58", "should be equal")
+        self.assertEqual(str(settlement.payment_means.children[0].type_code), "58", "should be equal")
         self.assertEqual(len(settlement.terms.children), 1, "should be equal")
         self.assertEqual(
             str(settlement.payment_reference),
@@ -313,7 +313,7 @@ class TestZugFerd(unittest.TestCase):
                 self.assertEqual(str(terms.description), "Keine Zahlung erforderlich.", msg)
                 self.assertIsNone(terms._data["due"], msg)
                 # Zahlungsart und Verwendungszweck bleiben erhalten
-                self.assertEqual(str(settlement.payment_means.type_code), "58", msg)
+                self.assertEqual(str(settlement.payment_means.children[0].type_code), "58", msg)
                 self.assertEqual(
                     str(settlement.payment_reference),
                     "Rechnungs-Nr: G-001 vom 04.02.2024",
@@ -335,7 +335,7 @@ class TestZugFerd(unittest.TestCase):
             self._payment_invoice(["Gutschrift", 381, "R-001", "01.02.2024"])
         )
         settlement = self.zugferd.doc.trade.settlement
-        self.assertEqual(str(settlement.payment_means.type_code), "", "should be empty")
+        self.assertEqual(len(settlement.payment_means.children), 0, "should be empty")
         self.assertEqual(str(settlement.payment_reference), "", "should be equal")
         # BR-CO-25: bei positivem Betrag muss BT-20 (Zahlungsbedingungen) vorhanden sein
         self.assertEqual(len(settlement.terms.children), 1, "should be equal")
@@ -352,7 +352,7 @@ class TestZugFerd(unittest.TestCase):
             self._payment_invoice(["Korrektur", 384, "R-001", "01.02.2024"])
         )
         settlement = self.zugferd.doc.trade.settlement
-        self.assertEqual(str(settlement.payment_means.type_code), "58", "should be equal")
+        self.assertEqual(str(settlement.payment_means.children[0].type_code), "58", "should be equal")
 
     def setUp(self) -> None:
         self.zugferd = handle_zugferd.ZugFeRD()
