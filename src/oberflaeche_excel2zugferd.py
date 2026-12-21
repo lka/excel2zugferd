@@ -9,7 +9,7 @@ from pathlib import Path
 
 from src.excel_content import ExcelContent
 from src.middleware import Middleware
-from src.constants import PADX, PADY
+from src.constants import EXCEL_FILETYPES, PADX, PADY
 import src
 import src.oberflaeche_base
 import src.oberflaeche_excelpositions
@@ -131,10 +131,7 @@ class OberflaecheExcel2Zugferd(src.oberflaeche_base.Oberflaeche):
         self.filename = filedialog.askopenfilename(
             title="Bitte die Excel- oder LibreOffice-Datei auswählen",
             initialdir=Path(init_dir).resolve(),
-            filetypes=(
-                ("Excel / LibreOffice Datei", "*.xlsx *.ods"),
-                ("Alle Dateien", "*.*"),
-            ),
+            filetypes=EXCEL_FILETYPES,
         )
 
     def _try_to_save_Verzeichnis(self) -> None:

@@ -9,6 +9,7 @@
 - Hat keine Position ein Datum, entfällt im PDF die Spalte Datum.
 - Besteht der Leistungszeitraum nur aus einem Tag, steht im PDF "Leistungsdatum" statt "Leistungszeitraum".
 - Die Position des Leistungszeitraums kann in der Excel-Steuerung vorgegeben werden.
+- Excel-Dateien mit Makros (.xlsm) können jetzt auch verwendet werden. Die Makros werden nicht ausgeführt.
 - Die Validierung des erzeugten ZUGFeRD Dokuments auf https://www.portinvoice.com ist erfolgreich (Ohne Fehler und Warnungen).
 
 ### 1.1.1

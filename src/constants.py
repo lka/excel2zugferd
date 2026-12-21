@@ -101,6 +101,11 @@ RGDATUM_DEFAULT_SPALTE = "A"
 LEISTUNGSZEITRAUM_DEFAULT_SPALTE = "A"
 STORNO_DEFAULT_SPALTE = "A"
 STORNO_DEFAULT_VALUES = (381, 384)
+# Dateiauswahl für Excel / LibreOffice Calc (xlsm: Excel mit Makros)
+EXCEL_FILETYPES = (
+    ("Excel / LibreOffice Datei", "*.xlsx *.xlsm *.ods"),
+    ("Alle Dateien", "*.*"),
+)
 # ZUGFeRD type_code: Name im Dokumentkopf
 STORNO_TYPE_NAMES = {381: "GUTSCHRIFTANZEIGE", 384: "KORREKTURRECHNUNG"}
 

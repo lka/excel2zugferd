@@ -2,14 +2,19 @@
 Modul excel_content_test
 """
 
-from unittest import TestCase
-from datetime import datetime, time
 import os
+import tempfile
+import zipfile
+from unittest import TestCase
+from unittest.mock import patch
+from datetime import datetime, time
 from itertools import product
 from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 from src.excel_content import ExcelContent
+from src.constants import EXCEL_FILETYPES
+from src.middleware import Middleware
 from src.invoice_collection import InvoiceCollection
 from src.kunde import Kunde
 import src.handle_pdf as pdf
@@ -823,3 +828,58 @@ class TestExcelContentOds(TestCase):
                     self._assert_cell_equal(
                         expected.at[row, col], actual.at[row, col], f"{col}{row}"
                     )
+
+
+class TestExcelContentXlsm(TestCase):
+    """macro enabled Excel files (.xlsm) give the same content as .xlsx"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.xlsx = ExcelContent("TestRechnung.xlsx", ".")
+        self.addCleanup(self.xlsx.xlsx.close)
+
+    def _make_xlsm(self) -> ExcelContent:
+        """copy of TestRechnung.xlsx declared as macro enabled workbook"""
+        path = os.path.join(self.tmp.name, "TestRechnung.xlsm")
+        main = b"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
+        macro = b"application/vnd.ms-excel.sheet.macroEnabled.main+xml"
+        with zipfile.ZipFile("TestRechnung.xlsx") as zin:
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    data = zin.read(item.filename)
+                    if item.filename == "[Content_Types].xml":
+                        data = data.replace(main, macro)
+                    zout.writestr(item, data)
+        xlsm = ExcelContent("TestRechnung.xlsm", self.tmp.name)
+        self.addCleanup(xlsm.xlsx.close)
+        return xlsm
+
+    def test_sheet_content_equal(self):
+        """sheets and cells are equal"""
+        xlsm = self._make_xlsm()
+        self.assertEqual(xlsm.read_sheet_list(), self.xlsx.read_sheet_list())
+        for sheet in self.xlsx.read_sheet_list():
+            with self.subTest(sheet=sheet):
+                self.assertTrue(xlsm.read_sheet(sheet).equals(self.xlsx.read_sheet(sheet)))
+
+    def test_invoice_values(self):
+        """positions, sums and Leistungszeitraum are read"""
+        xlsm = self._make_xlsm()
+        xlsm.read_sheet("Rechnung2")
+        self.xlsx.read_sheet("Rechnung2")
+        self.assertEqual(xlsm.get_invoice_sums(), self.xlsx.get_invoice_sums())
+        self.assertTrue(
+            xlsm.get_invoice_positions().equals(self.xlsx.get_invoice_positions())
+        )
+        self.assertEqual(xlsm.get_leistungszeitraum(), self.xlsx.get_leistungszeitraum())
+
+    def test_file_types(self):
+        """file dialog and usage text offer .xlsm"""
+        self.assertIn("*.xlsm", EXCEL_FILETYPES[0][1].split())
+        for pattern in ("*.xlsx", "*.ods"):
+            self.assertIn(pattern, EXCEL_FILETYPES[0][1].split())
+        middleware = Middleware()
+        with patch.object(middleware.logger, "info") as info:
+            middleware._usage()
+        self.assertIn(".xlsm", info.call_args.args[0])
