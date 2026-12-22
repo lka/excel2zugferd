@@ -400,5 +400,48 @@ class TestHandlePdf(unittest.TestCase):
             pass
 
 
+class TestHeaderCompanyName(unittest.TestCase):
+    """the company name in the header is hidden if it is part of the logo"""
+
+    def _make_pdf(self, show_title: bool, pages: int = 2):
+        pdf = handle_pdf.PDF()
+        pdf.show_title = show_title
+        pdf.set_title("Musterfirma GmbH")
+        pdf.set_font("helvetica", size=10)
+        for _ in range(pages):
+            pdf.add_page()
+            pdf.cell(0, 5, "Inhalt")
+        return pdf
+
+    def _text_and_y(self, pdf):
+        from io import BytesIO
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(bytes(pdf.output())))
+        texts = [page.extract_text() for page in reader.pages]
+        return texts
+
+    def test_title_shown_by_default(self):
+        texts = self._text_and_y(self._make_pdf(True))
+        for text in texts:
+            self.assertIn("Musterfirma GmbH", text, "should be on every page")
+
+    def test_title_hidden_when_name_is_in_logo(self):
+        texts = self._text_and_y(self._make_pdf(False))
+        self.assertEqual(len(texts), 2, "should be equal")
+        for text in texts:
+            self.assertNotIn("Musterfirma GmbH", text, "should be hidden")
+            self.assertIn("Inhalt", text, "content must stay")
+
+    def test_same_start_of_content_with_and_without_title(self):
+        """the content starts at the same y position"""
+        shown = self._make_pdf(True, 1)
+        hidden = self._make_pdf(False, 1)
+        self.assertAlmostEqual(shown.get_y(), hidden.get_y(), msg="same position")
+
+    def test_pdf_class_default_shows_title(self):
+        self.assertTrue(handle_pdf.PDF().show_title, "should be equal")
+
+
 # if __name__ == "__main__":
 #     unittest.main()

@@ -126,6 +126,7 @@ EINHEITEN = {
     "Stk.": "C62",
     "kWh": "KWH",
     "AW": "E48",
+    "Pauschale": "LS",
 }
 LABELWIDTH = 22
 TEXTWIDTH = 60
@@ -141,4 +142,6 @@ LOGO_ALIGN_CHOICES = {
     "Mittig": "C",
     "Rechts": "R",
 }
+# Der Firmenname ist bereits im Logo enthalten (Ja/Nein)
+LOGO_WITH_NAME_KEY = "FirmennameImLogo"
 LOGO_ALIGN_ERROR = "LogoAusrichtung muss A (wie bisher), L (links), C (mittig) oder R (rechts) sein."

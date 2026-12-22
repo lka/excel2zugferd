@@ -1,5 +1,12 @@
 ## Versionen
 
+### 2.2.0
+
+- In den Stammdaten, Reiter "Logo", kann angegeben werden: "Der Firmenname ist im Logo enthalten." Ist das Häkchen gesetzt, steht der Firmenname nicht mehr als Überschrift im PDF. Der Platz der Überschrift bleibt frei, der Inhalt beginnt an derselben Stelle wie bisher. Die Einstellung gilt wie die Platzierung des Logos für alle Firmen.
+- Ohne das Häkchen ändert sich nichts.
+- Neue Einheit "Pauschale" mit mapping auf "LS" (Lump sum).
+- Update auf Python 3.12 und aktuelle Versionen der verwendeten Bibliotheken (u.a. fpdf2 2.9.0, drafthorse 2025.2.0, pandas, numpy, openpyxl, PyInstaller).
+
 ### 2.0.0
 
 **Achtung:** Positionen ohne Datum werden anders behandelt als bisher, siehe "Umstieg auf Version 2.0.0" in der [README](README.md).

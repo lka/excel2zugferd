@@ -43,6 +43,7 @@ class PDF(FPDF):
         self.table_fill_color = None
         self.table_widths = None
         self.sum_table_widths = None
+        self.show_title = True  # False: company name is part of the logo
 
     def footer(self) -> None:
         """
@@ -64,6 +65,10 @@ class PDF(FPDF):
 
     def header(self) -> None:
         if not hasattr(self, "title"):
+            return
+        if not self.show_title:
+            # name is part of the logo: no title, but same space as with title
+            self.set_xy(self.l_margin, self.get_y() + 18)
             return
         # Setting font: origin font bold 15
         self.set_font(None, "B", 15)
@@ -546,6 +551,7 @@ class Pdf(PDF):
         # (11, 22, 61, 16, 20, 21, 21)
         self.table_lines = 120  # darkgrey
 
+        self.show_title = not self.invoice.management.logo_with_name
         self.add_page()
         self.print_faltmarken()
         self.print_logo(

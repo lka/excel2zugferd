@@ -19,6 +19,7 @@ from src.constants import (
     LOGO_ALIGN_KEY,
     LOGO_ALIGN_DEFAULT,
     LOGO_ALIGN_CHOICES,
+    LOGO_WITH_NAME_KEY,
 )
 import src
 import src.oberflaeche_base
@@ -325,6 +326,7 @@ class OberflaecheIniFile(src.oberflaeche_base.Oberflaeche):
         )
         self.canvas.pack(anchor="w", padx=10, pady=5)
         self._make_logo_align_row(card)
+        self._make_logo_with_name_row(card)
         self._show_logo()
 
     def _make_logo_align_row(self, parent: ctk.CTkFrame) -> None:
@@ -348,6 +350,21 @@ class OberflaecheIniFile(src.oberflaeche_base.Oberflaeche):
                 variable=self.logo_align_var,
                 command=self._show_logo,
             ).pack(side=tk.LEFT, padx=PADX)
+
+    def _make_logo_with_name_row(self, parent: ctk.CTkFrame) -> None:
+        """checkbox: the name of the company is part of the logo"""
+        current = "0"
+        if self.middleware and self.middleware.ini_file:
+            if self.middleware.ini_file.content.get(LOGO_WITH_NAME_KEY) == "Ja":
+                current = "1"
+        self.logo_with_name_var = tk.StringVar(value=current)
+        ctk.CTkCheckBox(
+            parent,
+            text="Der Firmenname ist im Logo enthalten.",
+            variable=self.logo_with_name_var,
+            onvalue="1",
+            offvalue="0",
+        ).pack(anchor="w", padx=10, pady=(0, 12))
 
     def _show_logo(self) -> None:
         """show the logo in the preview where it will be placed in the pdf.
@@ -613,7 +630,12 @@ class OberflaecheIniFile(src.oberflaeche_base.Oberflaeche):
         if content and self.middleware:
             self.middleware.ini_file.save_current_company_content(content)
             self.middleware.ini_file.merge_content_of_ini_file(
-                {LOGO_ALIGN_KEY: self.logo_align_var.get()}
+                {
+                    LOGO_ALIGN_KEY: self.logo_align_var.get(),
+                    LOGO_WITH_NAME_KEY: (
+                        "Ja" if self.logo_with_name_var.get() == "1" else "Nein"
+                    ),
+                }
             )
             self._refresh_company_selector()
             return self.middleware.ini_file.content

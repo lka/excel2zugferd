@@ -115,8 +115,9 @@ Die verwendbaren Einheiten in der Spalte 'Typ' sind:
 * 'm³': Kubikmeter,
 * '1': Stück,
 * 'Stk.': Stück,
-* 'kWh': Kilowattstunden
-* 'AW' : Arbeitswerte (service unit);
+* 'kWh': Kilowattstunden,
+* 'AW' : Arbeitswerte (service unit),
+* 'Pauschale' : LS (Lump sum/Pauschale);
 * der Default liefert Stück und dokumentiert in der Beschreibung (BT-154): "Die Einheit 'NIX' ist nicht verfügbar und wurde durch 'C62' (Stück) ersetzt."
 
 Sollten Sie weitere Einheiten benötigen, schreiben Sie gerne einen „Issue“.

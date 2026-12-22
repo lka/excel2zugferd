@@ -830,6 +830,7 @@ xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">\
         MSG = "should be equal"
         self.assertEqual(self.zugferd._get_einheit("nix"), "C62", MSG)
         self.assertEqual(self.zugferd._get_einheit("kg"), "KGM", MSG)
+        self.assertEqual(self.zugferd._get_einheit("Pauschale"), "LS", MSG)
 
     def test__add_gesamtsumme(self):
         """Test that add_gesamtsumme doesn't throw any exception."""

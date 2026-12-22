@@ -29,6 +29,7 @@ class Steuerung(object):
         self._is_kleinunternehmen = None
         self._abspann = None
         self._logo_align = None
+        self._logo_with_name = None
         self._BYOPdf = None
         self._pdf_filename = None
         self._directory = None
@@ -63,6 +64,7 @@ class Steuerung(object):
  create_girocode: '{self.create_girocode}',\
  is_kleinunternehmen: '{self.is_kleinunternehmen}', abspann: '{self.abspann}',\
  logo_align: '{self.logo_align}',\
+ logo_with_name: '{self.logo_with_name}',\
  BYOPdf: '{self.BYOPdf}',\
  pdf_filename: '{self.pdf_filename}',\
  directory: '{self.directory}',\
@@ -130,6 +132,15 @@ class Steuerung(object):
     @logo_align.setter
     def logo_align(self, value):
         self._logo_align = value
+
+    @property
+    def logo_with_name(self):
+        """the name of the company is already part of the logo"""
+        return self._logo_with_name
+
+    @logo_with_name.setter
+    def logo_with_name(self, value):
+        self._logo_with_name = value
 
     @property
     def BYOPdf(self):
@@ -353,6 +364,9 @@ class Steuerung(object):
             thekeys, daten, "Kleinunternehmen"
         )
         self.BYOPdf = self._check_TrueFalse(thekeys, daten, "BYOPdf")
+        self.logo_with_name = self._check_TrueFalse(
+            thekeys, daten, "FirmennameImLogo"
+        )
 
     def _fill_and_check_logo_align(self, thekeys: list, daten: dict) -> None:
         """LogoAusrichtung: L, C or R; default L. Raise ValueError otherwise"""
